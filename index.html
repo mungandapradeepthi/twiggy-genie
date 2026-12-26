@@ -7,7 +7,9 @@
 <title>Twiggy Genie | AI Food Ordering</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -30,7 +32,10 @@ main {
   padding: 20px;
 }
 
-.hero { text-align: center; margin-bottom: 30px; }
+.hero {
+  text-align: center;
+  margin-bottom: 30px;
+}
 
 .chat, .results {
   background: white;
@@ -53,7 +58,10 @@ input, select {
   font-size: 15px;
 }
 
-input { flex: 1; min-width: 0; }
+input {
+  flex: 1;
+  min-width: 0;
+}
 
 button {
   background: #fc8019;
@@ -65,9 +73,18 @@ button {
   font-weight: bold;
 }
 
-button:hover { background: #e66d0d; }
+button:hover {
+  background: #e66d0d;
+}
 
-#messages { margin-bottom: 15px; }
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#messages {
+  margin-bottom: 15px;
+}
 
 .message {
   padding: 12px 15px;
@@ -76,6 +93,7 @@ button:hover { background: #e66d0d; }
   background: #fff0e2;
   line-height: 1.5;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .restaurant {
@@ -85,7 +103,9 @@ button:hover { background: #e66d0d; }
   margin: 14px 0;
 }
 
-.restaurant h3 { margin-top: 0; }
+.restaurant h3 {
+  margin-top: 0;
+}
 
 .dish {
   background: #fff8f1;
@@ -94,12 +114,24 @@ button:hover { background: #e66d0d; }
   border-radius: 8px;
 }
 
-.open { color: green; font-weight: bold; }
-.closed { color: #d33; font-weight: bold; }
+.open {
+  color: green;
+  font-weight: bold;
+}
 
-.filters { margin: 15px 0; }
+.closed {
+  color: #d33;
+  font-weight: bold;
+}
 
-.filters select { flex: 1; min-width: 130px; }
+.filters {
+  margin: 15px 0;
+}
+
+.filters select {
+  flex: 1;
+  min-width: 130px;
+}
 
 .status {
   color: #888;
@@ -114,7 +146,9 @@ footer {
 }
 
 @media(max-width:600px) {
-  .controls { flex-direction: column; }
+  .controls {
+    flex-direction: column;
+  }
 }
 </style>
 </head>
@@ -136,19 +170,28 @@ footer {
     <div class="message">
       Hello! 👋 I'm Twiggy Genie.
 
-      Tell me what you want to eat.
-      Example: Find dosa in Bengaluru.
+      Tell me what you want to eat!
+
+      Try:
+      • Find dosa in Bengaluru
+      • Medu Vada
+      • Biryani in Hyderabad
+      • Chaat Hub
     </div>
   </div>
 
   <div class="controls">
-    <input id="userInput"
-      placeholder="Try: Find dosa in Bengaluru..."
-      autocomplete="off">
+    <input
+      id="userInput"
+      placeholder="What would you like to eat?"
+      autocomplete="off"
+    >
     <button id="searchButton">Search</button>
   </div>
 
-  <div class="status" id="status">Loading data...</div>
+  <div class="status" id="status">
+    Loading restaurant data...
+  </div>
 
 </section>
 
@@ -157,6 +200,7 @@ footer {
   <h2>🍴 Restaurant Results</h2>
 
   <div class="filters">
+
     <select id="cityFilter">
       <option value="">All Cities</option>
     </select>
@@ -171,9 +215,12 @@ footer {
       <option value="4">4+ Stars</option>
       <option value="4.5">4.5+ Stars</option>
     </select>
+
   </div>
 
-  <div id="restaurantResults">Loading restaurants...</div>
+  <div id="restaurantResults">
+    Loading restaurants...
+  </div>
 
 </section>
 
@@ -182,9 +229,15 @@ footer {
 <footer>Powered by Twiggy Genie AI</footer>
 
 <script>
+
+const DATA_PATH = "/twiggy-genie/dataset/";
+
 let restaurants = [];
 let dishes = [];
+
 let currentSearch = "";
+let currentDishMatches = null;
+let currentRestaurantIds = null;
 
 const messages = document.getElementById("messages");
 const input = document.getElementById("userInput");
@@ -197,64 +250,112 @@ const ratingFilter = document.getElementById("ratingFilter");
 
 function normalizeData(data, key) {
   if (Array.isArray(data)) return data;
-  if (data && Array.isArray(data[key])) return data[key];
+
+  if (data && Array.isArray(data[key])) {
+    return data[key];
+  }
+
   return [];
+}
+
+function normalizeText(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function addMessage(message) {
   const div = document.createElement("div");
   div.className = "message";
   div.textContent = message;
+
   messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
 }
 
 async function loadData() {
-  try {
-    const [restaurantResponse, dishResponse] = await Promise.all([
-      fetch("./dataset/restaurants.json"),
-      fetch("./dataset/dishes.json")
-    ]);
 
-    if (!restaurantResponse.ok || !dishResponse.ok) {
-      throw new Error("Could not load datasets.");
+  try {
+
+    const [restaurantResponse, dishResponse] =
+      await Promise.all([
+        fetch(DATA_PATH + "restaurants.json"),
+        fetch(DATA_PATH + "dishes.json")
+      ]);
+
+    if (!restaurantResponse.ok) {
+      throw new Error(
+        "Restaurant dataset error: HTTP " +
+        restaurantResponse.status
+      );
     }
 
+    if (!dishResponse.ok) {
+      throw new Error(
+        "Dish dataset error: HTTP " +
+        dishResponse.status
+      );
+    }
+
+    const restaurantData = await restaurantResponse.json();
+    const dishData = await dishResponse.json();
+
     restaurants = normalizeData(
-      await restaurantResponse.json(), "restaurants"
+      restaurantData, "restaurants"
     );
 
     dishes = normalizeData(
-      await dishResponse.json(), "dishes"
+      dishData, "dishes"
     );
 
     if (!restaurants.length || !dishes.length) {
-      throw new Error("Restaurant or dish dataset is empty or invalid.");
+      throw new Error(
+        "Dataset is empty or has an unexpected JSON structure."
+      );
     }
 
     populateFilters();
+
     displayRestaurants(restaurants, null);
 
     statusText.textContent =
       restaurants.length + " restaurants and " +
-      dishes.length + " dishes loaded.";
+      dishes.length + " dishes loaded successfully.";
 
   } catch (error) {
-    results.textContent = error.message;
+
+    console.error(error);
+
+    results.textContent =
+      "Unable to load data: " + error.message;
+
     statusText.textContent = "Dataset loading failed.";
   }
 }
 
 function populateFilters() {
-  const cities = [...new Set(restaurants.map(r => r.city))].sort();
-  const cuisines = [...new Set(restaurants.map(r => r.cuisine))].sort();
 
-  cities.forEach(city => cityFilter.add(new Option(city, city)));
-  cuisines.forEach(cuisine =>
-    cuisineFilter.add(new Option(cuisine, cuisine))
-  );
+  const cities = [
+    ...new Set(restaurants.map(r => r.city).filter(Boolean))
+  ].sort();
+
+  const cuisines = [
+    ...new Set(restaurants.map(r => r.cuisine).filter(Boolean))
+  ].sort();
+
+  cities.forEach(city => {
+    cityFilter.add(new Option(city, city));
+  });
+
+  cuisines.forEach(cuisine => {
+    cuisineFilter.add(new Option(cuisine, cuisine));
+  });
 }
 
-function displayRestaurants(list, matchedDishes) {
+function displayRestaurants(list, matchedDishes = null) {
+
   results.innerHTML = "";
 
   if (!list.length) {
@@ -263,6 +364,7 @@ function displayRestaurants(list, matchedDishes) {
   }
 
   list.forEach(restaurant => {
+
     const card = document.createElement("div");
     card.className = "restaurant";
 
@@ -270,35 +372,49 @@ function displayRestaurants(list, matchedDishes) {
     heading.textContent = restaurant.name;
 
     const details = document.createElement("p");
+
     details.textContent =
-      restaurant.cuisine + " | " + restaurant.city +
-      " | ⭐ " + restaurant.rating;
+      restaurant.cuisine + " | " +
+      restaurant.city + " | ⭐ " +
+      restaurant.rating;
 
     const description = document.createElement("p");
     description.textContent = restaurant.description || "";
 
     const availability = document.createElement("p");
+
     availability.textContent =
       restaurant.is_open ? "● Open" : "● Closed";
 
     availability.className =
       restaurant.is_open ? "open" : "closed";
 
-    card.append(heading, details, description, availability);
+    card.append(
+      heading,
+      details,
+      description,
+      availability
+    );
 
     const restaurantDishes = matchedDishes === null
       ? dishes.filter(d => d.restaurant_id === restaurant.id)
-      : matchedDishes.filter(d => d.restaurant_id === restaurant.id);
+      : matchedDishes.filter(
+          d => d.restaurant_id === restaurant.id
+        );
 
     if (restaurantDishes.length) {
+
       const menuTitle = document.createElement("h4");
-      menuTitle.textContent = matchedDishes === null
-        ? "Popular menu items"
-        : "Matching dishes";
+
+      menuTitle.textContent =
+        matchedDishes === null
+          ? "Popular Menu Items"
+          : "Matching Dishes";
 
       card.appendChild(menuTitle);
 
-      restaurantDishes.slice(0, 8).forEach(dish => {
+      restaurantDishes.slice(0, 10).forEach(dish => {
+
         const dishCard = document.createElement("div");
         dishCard.className = "dish";
 
@@ -306,120 +422,222 @@ function displayRestaurants(list, matchedDishes) {
         name.textContent = dish.name;
 
         const price = document.createElement("p");
+
         price.textContent =
           "₹" + dish.price +
           " | ⭐ " + dish.rating +
-          " | " + (dish.veg_type || "Not specified");
+          " | " + (dish.veg_type || "Not specified") +
+          " | " + (dish.prep_minutes || "?") + " min";
 
         dishCard.append(name, price);
         card.appendChild(dishCard);
+
       });
     }
 
     results.appendChild(card);
+
   });
 }
 
 function searchRestaurants() {
-  const query = input.value.trim().toLowerCase();
+
+  const query = normalizeText(input.value);
 
   if (!query) return;
 
   currentSearch = query;
-  addMessage("You: " + query);
 
-  const city = restaurants.find(r =>
-    query.includes(r.city.toLowerCase())
+  addMessage("You: " + input.value.trim());
+
+  const stopWords = [
+    "find", "search", "show", "me", "some",
+    "want", "order", "for", "in", "near",
+    "please", "restaurants", "restaurant",
+    "food", "the", "a", "an", "get", "looking",
+    "like", "would", "can", "you"
+  ];
+
+  let cityName = "";
+
+  const matchingCity = restaurants
+    .map(r => r.city)
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .find(city => query.includes(normalizeText(city)));
+
+  if (matchingCity) {
+    cityName = matchingCity;
+  }
+
+  const cityTerms = cityName
+    ? normalizeText(cityName).split(" ")
+    : [];
+
+  const words = query.split(" ");
+
+  const searchTerms = words.filter(word =>
+    !stopWords.includes(word) &&
+    !cityTerms.includes(word)
   );
 
-  const cityName = city ? city.city : "";
+  const searchText = searchTerms.join(" ");
 
-  const dishTerms = query
-    .replace(/\b(find|search|show|me|some|want|order|for|in|near|please|restaurants|restaurant|food)\b/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  const matchingDishes = dishes.filter(dish => {
 
-  const matchingDishes = dishes.filter(d =>
-    d.name.toLowerCase().includes(dishTerms)
-  );
+    const name = normalizeText(dish.name);
 
-  const matchingRestaurantIds = new Set(
+    if (!searchText) return false;
+
+    const allWordsMatch = searchTerms.every(word =>
+      name.includes(word)
+    );
+
+    return allWordsMatch;
+  });
+
+  const matchingDishIds = new Set(
     matchingDishes.map(d => d.restaurant_id)
   );
 
-  const filteredRestaurants = restaurants.filter(r => {
-    const matchesCity = !cityName || r.city === cityName;
-    const matchesDish = !dishTerms ||
-      matchingRestaurantIds.has(r.id);
+  const matchingRestaurants = restaurants.filter(r => {
 
-    return matchesCity && matchesDish;
+    const restaurantName = normalizeText(r.name);
+    const cuisine = normalizeText(r.cuisine);
+
+    const matchesCity =
+      !cityName || r.city === cityName;
+
+    const matchesDish =
+      searchTerms.length > 0 &&
+      matchingDishIds.has(r.id);
+
+    const matchesRestaurant =
+      searchTerms.length > 0 &&
+      (
+        searchTerms.every(word =>
+          restaurantName.includes(word)
+        ) ||
+        searchTerms.every(word =>
+          cuisine.includes(word)
+        )
+      );
+
+    const noSearchTerms = searchTerms.length === 0;
+
+    return matchesCity &&
+      (matchesDish || matchesRestaurant || noSearchTerms);
   });
 
-  if (!dishTerms) {
-    displayRestaurants(
-      filteredRestaurants,
-      null
-    );
-  } else {
-    displayRestaurants(
-      filteredRestaurants,
-      matchingDishes
-    );
-  }
-
-  addMessage(
-    filteredRestaurants.length
-      ? "I found " + filteredRestaurants.length +
-        " restaurants matching your request! 🍽️"
-      : "I couldn't find that dish in " +
-        (cityName || "our available restaurants") +
-        ". Try another city or dish."
+  const restaurantIds = new Set(
+    matchingRestaurants.map(r => r.id)
   );
 
+  currentDishMatches = matchingDishes.filter(d =>
+    restaurantIds.has(d.restaurant_id)
+  );
+
+  currentRestaurantIds = restaurantIds;
+
+  if (searchTerms.length === 0) {
+    displayRestaurants(matchingRestaurants, null);
+  } else if (currentDishMatches.length > 0) {
+    displayRestaurants(
+      matchingRestaurants,
+      currentDishMatches
+    );
+  } else {
+    displayRestaurants(matchingRestaurants, []);
+  }
+
+  if (matchingRestaurants.length) {
+
+    addMessage(
+      "Great! 🎉 I found " +
+      matchingRestaurants.length +
+      " matching restaurants."
+    );
+
+  } else {
+
+    addMessage(
+      "Sorry! I couldn't find a match for '" +
+      query +
+      "'. Try another dish, restaurant or city."
+    );
+
+  }
+
   statusText.textContent =
-    filteredRestaurants.length + " matching restaurants found.";
+    matchingRestaurants.length +
+    " matching restaurants found.";
 }
 
 function applyFilters() {
+
   const city = cityFilter.value;
   const cuisine = cuisineFilter.value;
   const rating = Number(ratingFilter.value);
 
-  let filtered = restaurants.filter(r =>
-    (!city || r.city === city) &&
-    (!cuisine || r.cuisine === cuisine) &&
-    Number(r.rating) >= rating
-  );
+  let filtered = restaurants.filter(r => {
 
-  if (currentSearch) {
-    const cityMatch = filtered.find(r =>
-      currentSearch.includes(r.city.toLowerCase())
+    return (
+      (!city || r.city === city) &&
+      (!cuisine || r.cuisine === cuisine) &&
+      Number(r.rating) >= rating
     );
 
-    const cityName = cityMatch ? cityMatch.city : "";
+  });
 
-    const dishTerms = currentSearch
-      .replace(/\b(find|search|show|me|some|want|order|for|in|near|please|restaurants|restaurant|food)\b/gi, "")
-      .replace(/\s+/g, " ")
-      .trim();
+  if (currentSearch) {
 
-    if (dishTerms) {
-      const matched = dishes.filter(d =>
-        d.name.toLowerCase().includes(dishTerms)
-      );
+    const matchingCity = restaurants
+      .map(r => r.city)
+      .filter(Boolean)
+      .sort((a, b) => b.length - a.length)
+      .find(c => currentSearch.includes(normalizeText(c)));
 
-      const ids = new Set(matched.map(d => d.restaurant_id));
-
+    if (matchingCity) {
       filtered = filtered.filter(r =>
-        ids.has(r.id) && (!cityName || r.city === cityName)
+        r.city === matchingCity
+      );
+    }
+
+    if (currentRestaurantIds !== null) {
+      filtered = filtered.filter(r =>
+        currentRestaurantIds.has(r.id)
+      );
+    }
+
+    if (currentDishMatches !== null) {
+      const ids = new Set(
+        currentDishMatches.map(d => d.restaurant_id)
       );
 
-      displayRestaurants(filtered, matched);
-    } else {
-      displayRestaurants(filtered, null);
+      const restaurantSearchOnly =
+        currentDishMatches.length === 0 &&
+        filtered.some(r =>
+          normalizeText(r.name).split(" ").some(word =>
+            currentSearch.includes(word)
+          )
+        );
+
+      if (!restaurantSearchOnly) {
+        filtered = filtered.filter(r => ids.has(r.id));
+      }
     }
+
+    const matched = currentDishMatches || [];
+
+    displayRestaurants(
+      filtered,
+      currentSearch ? matched : null
+    );
+
   } else {
+
     displayRestaurants(filtered, null);
+
   }
 
   statusText.textContent =
@@ -430,7 +648,9 @@ document.getElementById("searchButton")
   .addEventListener("click", searchRestaurants);
 
 input.addEventListener("keydown", event => {
-  if (event.key === "Enter") searchRestaurants();
+  if (event.key === "Enter") {
+    searchRestaurants();
+  }
 });
 
 cityFilter.addEventListener("change", applyFilters);
@@ -438,6 +658,7 @@ cuisineFilter.addEventListener("change", applyFilters);
 ratingFilter.addEventListener("change", applyFilters);
 
 loadData();
+
 </script>
 
 </body>
