@@ -5,14 +5,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Twiggy Genie | AI Food Ordering</title>
+
   <style>
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: Arial, sans-serif;
       background: #fff8f1;
       color: #29221f;
     }
+
     header {
       background: #fc8019;
       color: white;
@@ -20,45 +23,59 @@
       font-size: 25px;
       font-weight: bold;
     }
+
     main {
       max-width: 850px;
-      margin: 50px auto;
+      margin: 45px auto;
       padding: 20px;
     }
+
     .chat {
       background: white;
       border-radius: 16px;
       padding: 25px;
       box-shadow: 0 4px 20px #00000012;
     }
+
     #messages {
-      min-height: 250px;
-      max-height: 400px;
+      min-height: 280px;
+      max-height: 430px;
       overflow-y: auto;
       padding: 10px;
     }
+
     .message {
       padding: 13px 16px;
       margin: 12px 0;
       border-radius: 12px;
       max-width: 85%;
       line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
+
     .bot { background: #fff0e2; }
+
     .user {
       background: #fc8019;
       color: white;
       margin-left: auto;
     }
-    .controls { display: flex; gap: 10px; }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+
     input {
       flex: 1;
+      min-width: 0;
       padding: 15px;
       border: 1px solid #ddd;
       border-radius: 10px;
       font-size: 16px;
-      min-width: 0;
     }
+
     button {
       background: #fc8019;
       color: white;
@@ -68,63 +85,143 @@
       cursor: pointer;
       font-weight: bold;
     }
-    button:hover { background: #e66d0d; }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     footer {
       text-align: center;
       color: #888;
       padding: 25px;
     }
+
+    .status {
+      font-size: 13px;
+      color: #888;
+      margin-top: 12px;
+    }
   </style>
 </head>
+
 <body>
-  <header>🍽️ Twiggy Genie</header>
 
-  <main>
-    <h1>Your AI Food Ordering Assistant</h1>
-    <p>Tell me what you're craving. I'll help you find your perfect meal!</p>
+<header>🍽️ Twiggy Genie</header>
 
-    <section class="chat">
-      <div id="messages">
-        <div class="message bot">
-          Hello! 👋 I'm Twiggy Genie. What would you like to eat today?
-        </div>
+<main>
+  <h1>Your AI Food Ordering Assistant</h1>
+  <p>Tell me what you're craving. I'll help you find your perfect meal!</p>
+
+  <section class="chat">
+
+    <div id="messages">
+      <div class="message bot">
+        Hello! 👋 I'm Twiggy Genie.
+
+        What would you like to eat today?
       </div>
+    </div>
 
-      <div class="controls">
-        <input id="userInput" placeholder="Try: Find me vegetarian dosa..." />
-        <button onclick="sendMessage()">Send</button>
-      </div>
-    </section>
-  </main>
+    <div class="controls">
+      <input
+        id="userInput"
+        placeholder="Try: Find vegetarian dosa..."
+        autocomplete="off"
+      >
+      <button id="sendButton" onclick="sendMessage()">Send</button>
+    </div>
 
-  <footer>Powered by Twiggy Genie AI</footer>
+    <div class="status" id="status">
+      Ready to help you order!
+    </div>
 
-  <script>
-    function sendMessage() {
-      const input = document.getElementById("userInput");
-      const message = input.value.trim();
+  </section>
+</main>
 
-      if (!message) return;
+<footer>Powered by Twiggy Genie AI</footer>
 
-      const messages = document.getElementById("messages");
+<script>
+  // Set this to your publicly accessible FastAPI URL later.
+  // Do not use localhost for the published website.
+  const API_BASE_URL = "";
 
-      const userMessage = document.createElement("div");
-      userMessage.className = "message user";
-      userMessage.textContent = message;
-      messages.appendChild(userMessage);
+  const messages = document.getElementById("messages");
+  const input = document.getElementById("userInput");
+  const sendButton = document.getElementById("sendButton");
+  const statusText = document.getElementById("status");
 
-      const reply = document.createElement("div");
-      reply.className = "message bot";
-      reply.textContent = "I'm ready to help! Backend connection is coming next.";
-      messages.appendChild(reply);
+  function addMessage(text, type) {
+    const div = document.createElement("div");
+    div.className = "message " + type;
+    div.textContent = text;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
 
-      input.value = "";
-      messages.scrollTop = messages.scrollHeight;
+  async function sendMessage() {
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    addMessage(message, "user");
+    input.value = "";
+
+    if (!API_BASE_URL) {
+      addMessage(
+        "Your message is received! The live backend URL has not been configured yet. We'll connect the API next.",
+        "bot"
+      );
+      statusText.textContent = "Frontend is working; backend connection is pending.";
+      return;
     }
 
-    document.getElementById("userInput").addEventListener("keydown", function(event) {
-      if (event.key === "Enter") sendMessage();
-    });
-  </script>
+    sendButton.disabled = true;
+    input.disabled = true;
+    statusText.textContent = "Twiggy Genie is thinking...";
+
+    try {
+      // API endpoint will be connected after confirming the chat API.
+      const response = await fetch(API_BASE_URL + "/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message: message })
+      });
+
+      if (!response.ok) {
+        throw new Error("Backend returned HTTP " + response.status);
+      }
+
+      const data = await response.json();
+
+      addMessage(
+        data.reply || data.response || JSON.stringify(data),
+        "bot"
+      );
+
+      statusText.textContent = "Ready to help you order!";
+
+    } catch (error) {
+      addMessage(
+        "Sorry! I couldn't connect to the backend. Please try again later.",
+        "bot"
+      );
+
+      statusText.textContent = "Connection failed: " + error.message;
+
+    } finally {
+      sendButton.disabled = false;
+      input.disabled = false;
+      input.focus();
+    }
+  }
+
+  input.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") sendMessage();
+  });
+</script>
+
 </body>
 </html>
