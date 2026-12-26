@@ -2,107 +2,117 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Twiggy Genie | AI Food Ordering</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Twiggy Genie | AI Food Ordering</title>
 
-  <style>
-    * { box-sizing: border-box; }
+<style>
+* { box-sizing: border-box; }
 
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #fff8f1;
-      color: #29221f;
-    }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #fff8f1;
+  color: #29221f;
+}
 
-    header {
-      background: #fc8019;
-      color: white;
-      padding: 22px 8%;
-      font-size: 25px;
-      font-weight: bold;
-    }
+header {
+  background: #fc8019;
+  color: white;
+  padding: 22px 8%;
+  font-size: 25px;
+  font-weight: bold;
+}
 
-    main {
-      max-width: 850px;
-      margin: 45px auto;
-      padding: 20px;
-    }
+main {
+  max-width: 1000px;
+  margin: 40px auto;
+  padding: 20px;
+}
 
-    .chat {
-      background: white;
-      border-radius: 16px;
-      padding: 25px;
-      box-shadow: 0 4px 20px #00000012;
-    }
+.hero { text-align: center; margin-bottom: 30px; }
 
-    #messages {
-      min-height: 280px;
-      max-height: 430px;
-      overflow-y: auto;
-      padding: 10px;
-    }
+.chat, .results {
+  background: white;
+  padding: 24px;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px #00000012;
+  margin-bottom: 25px;
+}
 
-    .message {
-      padding: 13px 16px;
-      margin: 12px 0;
-      border-radius: 12px;
-      max-width: 85%;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
+.controls {
+  display: flex;
+  gap: 10px;
+}
 
-    .bot { background: #fff0e2; }
+input, select {
+  padding: 14px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  font-size: 15px;
+}
 
-    .user {
-      background: #fc8019;
-      color: white;
-      margin-left: auto;
-    }
+input { flex: 1; min-width: 0; }
 
-    .controls {
-      display: flex;
-      gap: 10px;
-    }
+button {
+  background: #fc8019;
+  color: white;
+  border: 0;
+  border-radius: 10px;
+  padding: 14px 22px;
+  cursor: pointer;
+  font-weight: bold;
+}
 
-    input {
-      flex: 1;
-      min-width: 0;
-      padding: 15px;
-      border: 1px solid #ddd;
-      border-radius: 10px;
-      font-size: 16px;
-    }
+button:hover { background: #e66d0d; }
 
-    button {
-      background: #fc8019;
-      color: white;
-      border: 0;
-      border-radius: 10px;
-      padding: 14px 22px;
-      cursor: pointer;
-      font-weight: bold;
-    }
+#messages { margin-bottom: 15px; }
 
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
+.message {
+  padding: 12px 15px;
+  margin: 10px 0;
+  border-radius: 12px;
+  background: #fff0e2;
+  line-height: 1.5;
+}
 
-    footer {
-      text-align: center;
-      color: #888;
-      padding: 25px;
-    }
+.restaurant {
+  border: 1px solid #eee;
+  padding: 18px;
+  border-radius: 12px;
+  margin: 14px 0;
+}
 
-    .status {
-      font-size: 13px;
-      color: #888;
-      margin-top: 12px;
-    }
-  </style>
+.restaurant h3 { margin-top: 0; }
+
+.open { color: green; font-weight: bold; }
+.closed { color: #d33; font-weight: bold; }
+
+.filters {
+  display: flex;
+  gap: 10px;
+  margin: 15px 0;
+  flex-wrap: wrap;
+}
+
+.filters select { flex: 1; min-width: 130px; }
+
+.status {
+  color: #888;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+footer {
+  text-align: center;
+  color: #888;
+  padding: 25px;
+}
+
+@media(max-width:600px) {
+  .controls { flex-direction: column; }
+}
+</style>
 </head>
 
 <body>
@@ -110,117 +120,224 @@
 <header>🍽️ Twiggy Genie</header>
 
 <main>
+
+<section class="hero">
   <h1>Your AI Food Ordering Assistant</h1>
-  <p>Tell me what you're craving. I'll help you find your perfect meal!</p>
+  <p>Discover restaurants and find your favourite food!</p>
+</section>
 
-  <section class="chat">
+<section class="chat">
 
-    <div id="messages">
-      <div class="message bot">
-        Hello! 👋 I'm Twiggy Genie.
-
-        What would you like to eat today?
-      </div>
+  <div id="messages">
+    <div class="message">
+      Hello! 👋 I'm Twiggy Genie. What would you like to eat today?
     </div>
+  </div>
 
-    <div class="controls">
-      <input
-        id="userInput"
-        placeholder="Try: Find vegetarian dosa..."
-        autocomplete="off"
-      >
-      <button id="sendButton" onclick="sendMessage()">Send</button>
-    </div>
+  <div class="controls">
+    <input id="userInput"
+      placeholder="Try: Find dosa in Hyderabad..."
+      autocomplete="off">
+    <button id="searchButton">Search</button>
+  </div>
 
-    <div class="status" id="status">
-      Ready to help you order!
-    </div>
+  <div class="status" id="status">Loading restaurant data...</div>
 
-  </section>
+</section>
+
+<section class="results">
+
+  <h2>🍴 Restaurants</h2>
+
+  <div class="filters">
+    <select id="cityFilter">
+      <option value="">All Cities</option>
+    </select>
+
+    <select id="cuisineFilter">
+      <option value="">All Cuisines</option>
+    </select>
+
+    <select id="ratingFilter">
+      <option value="0">All Ratings</option>
+      <option value="3">3+ Stars</option>
+      <option value="4">4+ Stars</option>
+      <option value="4.5">4.5+ Stars</option>
+    </select>
+  </div>
+
+  <div id="restaurantResults">
+    Loading restaurants...
+  </div>
+
+</section>
+
 </main>
 
 <footer>Powered by Twiggy Genie AI</footer>
 
 <script>
-  // Set this to your publicly accessible FastAPI URL later.
-  // Do not use localhost for the published website.
-  const API_BASE_URL = "";
+let restaurants = [];
 
-  const messages = document.getElementById("messages");
-  const input = document.getElementById("userInput");
-  const sendButton = document.getElementById("sendButton");
-  const statusText = document.getElementById("status");
+const messages = document.getElementById("messages");
+const input = document.getElementById("userInput");
+const statusText = document.getElementById("status");
+const results = document.getElementById("restaurantResults");
 
-  function addMessage(text, type) {
-    const div = document.createElement("div");
-    div.className = "message " + type;
-    div.textContent = text;
-    messages.appendChild(div);
-    messages.scrollTop = messages.scrollHeight;
-  }
+const foodCategories = {
+  dosa: "South Indian",
+  idli: "South Indian",
+  uttapam: "South Indian",
+  biryani: "Biryani",
+  chinese: "Chinese",
+  noodles: "Chinese",
+  pizza: "Pizza",
+  burger: "Fast Food",
+  chaat: "Street Food"
+};
 
-  async function sendMessage() {
-    const message = input.value.trim();
+function addMessage(message) {
+  const div = document.createElement("div");
+  div.className = "message";
+  div.textContent = message;
+  messages.appendChild(div);
+}
 
-    if (!message) return;
+async function loadRestaurants() {
+  try {
+    const response = await fetch("./dataset/restaurants.json");
 
-    addMessage(message, "user");
-    input.value = "";
-
-    if (!API_BASE_URL) {
-      addMessage(
-        "Your message is received! The live backend URL has not been configured yet. We'll connect the API next.",
-        "bot"
-      );
-      statusText.textContent = "Frontend is working; backend connection is pending.";
-      return;
+    if (!response.ok) {
+      throw new Error("Could not load restaurant dataset");
     }
 
-    sendButton.disabled = true;
-    input.disabled = true;
-    statusText.textContent = "Twiggy Genie is thinking...";
+    restaurants = await response.json();
 
-    try {
-      // API endpoint will be connected after confirming the chat API.
-      const response = await fetch(API_BASE_URL + "/api/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ message: message })
-      });
+    populateFilters();
+    displayRestaurants(restaurants);
 
-      if (!response.ok) {
-        throw new Error("Backend returned HTTP " + response.status);
-      }
+    statusText.textContent =
+      restaurants.length + " restaurants loaded successfully.";
 
-      const data = await response.json();
-
-      addMessage(
-        data.reply || data.response || JSON.stringify(data),
-        "bot"
-      );
-
-      statusText.textContent = "Ready to help you order!";
-
-    } catch (error) {
-      addMessage(
-        "Sorry! I couldn't connect to the backend. Please try again later.",
-        "bot"
-      );
-
-      statusText.textContent = "Connection failed: " + error.message;
-
-    } finally {
-      sendButton.disabled = false;
-      input.disabled = false;
-      input.focus();
-    }
+  } catch (error) {
+    results.textContent =
+      "Unable to load restaurants. Please check dataset/restaurants.json.";
+    statusText.textContent = error.message;
   }
+}
 
-  input.addEventListener("keydown", function(event) {
-    if (event.key === "Enter") sendMessage();
+function populateFilters() {
+  const cities = [...new Set(restaurants.map(r => r.city))].sort();
+  const cuisines = [...new Set(restaurants.map(r => r.cuisine))].sort();
+
+  cities.forEach(city => {
+    cityFilter.add(new Option(city, city));
   });
+
+  cuisines.forEach(cuisine => {
+    cuisineFilter.add(new Option(cuisine, cuisine));
+  });
+}
+
+function displayRestaurants(list) {
+  results.innerHTML = "";
+
+  if (!list.length) {
+    results.textContent = "No matching restaurants found.";
+    return;
+  }
+
+  list.forEach(r => {
+    const card = document.createElement("div");
+    card.className = "restaurant";
+
+    const heading = document.createElement("h3");
+    heading.textContent = r.name;
+
+    const details = document.createElement("p");
+    details.textContent =
+      r.cuisine + " | " + r.city + " | ⭐ " + r.rating;
+
+    const description = document.createElement("p");
+    description.textContent = r.description || "";
+
+    const availability = document.createElement("p");
+    availability.textContent = r.is_open ? "● Open" : "● Closed";
+    availability.className = r.is_open ? "open" : "closed";
+
+    card.append(heading, details, description, availability);
+    results.appendChild(card);
+  });
+}
+
+function searchRestaurants() {
+  const query = input.value.toLowerCase().trim();
+
+  if (!query) return;
+
+  addMessage("You: " + query);
+
+  let cuisine = "";
+
+  for (const food in foodCategories) {
+    if (query.includes(food)) {
+      cuisine = foodCategories[food];
+      break;
+    }
+  }
+
+  const city = query.match(
+    /\b(hyderabad|bengaluru|mumbai|delhi|pune)\b/i
+  );
+
+  const filtered = restaurants.filter(r => {
+    const matchesFood = !cuisine ||
+      r.cuisine.toLowerCase().includes(cuisine.toLowerCase());
+
+    const matchesCity = !city ||
+      r.city.toLowerCase() === city[0].toLowerCase();
+
+    return matchesFood && matchesCity;
+  });
+
+  displayRestaurants(filtered);
+
+  addMessage(
+    filtered.length
+      ? "I found " + filtered.length + " matching restaurants. Take a look below! 🍽️"
+      : "Sorry, I couldn't find matching restaurants. Try another food or city."
+  );
+
+  statusText.textContent = filtered.length + " matching restaurants found.";
+}
+
+function applyFilters() {
+  const city = cityFilter.value;
+  const cuisine = cuisineFilter.value;
+  const rating = Number(ratingFilter.value);
+
+  const filtered = restaurants.filter(r =>
+    (!city || r.city === city) &&
+    (!cuisine || r.cuisine === cuisine) &&
+    Number(r.rating) >= rating
+  );
+
+  displayRestaurants(filtered);
+  statusText.textContent = filtered.length + " restaurants found.";
+}
+
+document.getElementById("searchButton")
+  .addEventListener("click", searchRestaurants);
+
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter") searchRestaurants();
+});
+
+cityFilter.addEventListener("change", applyFilters);
+cuisineFilter.addEventListener("change", applyFilters);
+ratingFilter.addEventListener("change", applyFilters);
+
+loadRestaurants();
 </script>
 
 </body>
